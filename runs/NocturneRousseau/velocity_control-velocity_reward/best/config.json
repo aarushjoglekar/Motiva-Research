@@ -1,0 +1,53 @@
+{
+  "environment_name": "RoboPianist-debug-NocturneRousseau-v0",
+  "seed": 42,
+  "discount": 0.8,
+  "env": {
+    "n_steps_lookahead": 10,
+    "trim_silence": true,
+    "gravity_compensation": true,
+    "reduced_action_space": true,
+    "control_timestep": 0.05,
+    "stretch_factor": 1.0,
+    "shift_factor": 0,
+    "wrong_press_termination": false,
+    "disable_fingering_reward": false,
+    "disable_forearm_reward": false,
+    "disable_colorization": false,
+    "disable_hand_collisions": false,
+    "primitive_fingertip_collisions": true,
+    "frame_stack": 1,
+    "clip": true,
+    "action_reward_observation": true,
+    "velocity_reward": true,
+    "velocity_control": true,
+    "double_velocity_speed": true,
+    "velocity_kp": true,
+    "enable_velocity_goal": false
+  },
+  "agent_config": {
+    "num_qs": 2,
+    "actor_lr": 0.0003,
+    "critic_lr": 0.0003,
+    "temp_lr": 0.0003,
+    "hidden_dims": [
+      256,
+      256,
+      256
+    ],
+    "activation": "gelu",
+    "num_min_qs": null,
+    "critic_dropout_rate": 0.01,
+    "critic_layer_norm": true,
+    "tau": 0.005,
+    "target_entropy": null,
+    "init_temperature": 1.0,
+    "backup_entropy": true
+  },
+  "velocity_mapping": {
+    "QVEL_TO_MIDI_LO": 0.5,
+    "QVEL_TO_MIDI_HI": 8.0,
+    "MIN_MIDI_VELOCITY": 1,
+    "MAX_MIDI_VELOCITY": 127
+  }
+}

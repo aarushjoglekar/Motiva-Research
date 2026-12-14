@@ -58,6 +58,7 @@ def _get_env(
     n_seconds_lookahead: Optional[float] = None,
     wrong_press_termination: bool = False,
     disable_fingering_reward: bool = False,
+    **task_kwargs,
 ) -> composer.Environment:
     task = piano_with_shadow_hands.PianoWithShadowHands(
         midi=_get_test_midi(dt=control_timestep),
@@ -67,6 +68,7 @@ def _get_env(
         wrong_press_termination=wrong_press_termination,
         change_color_on_activation=True,
         disable_fingering_reward=disable_fingering_reward,
+        **task_kwargs,
     )
     return composer.Environment(task, strip_singleton_obs_buffer_dim=True)
 
@@ -273,6 +275,132 @@ class PianoWithShadowHandsTest(parameterized.TestCase):
 
     # TODO(kevin): Add unit tests for individual reward components.
     # TODO(kevin): Add unit tests for augmentation / midi selection.
+
+
+_C6 = midi_file.note_name_to_midi_number("C6") - 21  # Piano key indices.
+_G5 = midi_file.note_name_to_midi_number("G5") - 21
+
+
+class VelocityRewardTest(parameterized.TestCase):
+    def _make_task(self):
+        env = _get_env(velocity_reward=True)
+        env.reset()
+        return env.task
+
+    def _step(self, task, goal: dict, strikes: dict, raw: bool = False) -> float:
+        n = task.piano.n_keys
+        goal_current = np.zeros(n + 1)
+        goal_velocity = np.zeros(n)
+        for key, target in goal.items():
+            goal_current[key] = 1.0
+            goal_velocity[key] = target / 127
+        onset = np.zeros(n)
+        for key, velocity in strikes.items():
+            onset[key] = velocity
+        task._goal_current = goal_current
+        task._goal_velocity_current = goal_velocity
+        task.piano.midi_module._onset_velocity[:] = onset
+        task._update_velocity_credit()
+        reward = task._compute_velocity_reward(None)
+        return reward if raw else reward / piano_with_shadow_hands._VELOCITY_REWARD_COEF
+
+    @parameterized.parameters(False, True)
+    def test_reward_registered_only_when_enabled(self, velocity_reward: bool) -> None:
+        env = _get_env(velocity_reward=velocity_reward)
+        env.reset()
+        env.step(np.zeros(env.action_spec().shape))
+        terms = env.task.reward_fn.reward_terms
+        if velocity_reward:
+            self.assertIn("velocity_reward", terms)
+        else:
+            self.assertNotIn("velocity_reward", terms)
+
+    def test_observation_unchanged_when_disabled(self) -> None:
+        default = _get_env().observation_spec()
+        disabled = _get_env(velocity_reward=False).observation_spec()
+        self.assertEqual(set(default), set(disabled))
+        self.assertNotIn("goal_velocity", default)
+        for name in default:
+            self.assertEqual(default[name].shape, disabled[name].shape)
+
+    @parameterized.parameters(
+        dict(velocity_reward=True, enable_goal=False),
+        dict(velocity_reward=False, enable_goal=True),
+    )
+    def test_goal_velocity_observable(
+        self, velocity_reward: bool, enable_goal: bool
+    ) -> None:
+        n_steps_lookahead = 1
+        env = _get_env(
+            n_steps_lookahead=n_steps_lookahead,
+            velocity_reward=velocity_reward,
+            enable_velocity_goal=enable_goal,
+        )
+        timestep = env.reset()
+        goal_velocity = timestep.observation["goal_velocity"]
+        n_keys = env.task.piano.n_keys
+        self.assertEqual(goal_velocity.shape, ((n_steps_lookahead + 1) * n_keys,))
+        frames = goal_velocity.reshape(n_steps_lookahead + 1, n_keys)
+        expected = np.zeros_like(frames)
+        expected[:, _C6] = 80 / 127
+        np.testing.assert_allclose(frames, expected)
+
+    def test_exact_strike_earns_full_reward(self) -> None:
+        task = self._make_task()
+        self.assertAlmostEqual(self._step(task, {_C6: 80}, {_C6: 80}), 1.0)
+
+    def test_close_strike_is_full_far_strike_is_less(self) -> None:
+        task = self._make_task()
+        self.assertAlmostEqual(self._step(task, {_C6: 80}, {_C6: 85}), 1.0)
+        self._step(task, {}, {})
+        far = self._step(task, {_C6: 80}, {_C6: 20})
+        self.assertGreater(far, 0.0)
+        self.assertLess(far, 0.5)
+
+    def test_first_strike_credited_once(self) -> None:
+        task = self._make_task()
+        self.assertAlmostEqual(self._step(task, {_C6: 80}, {_C6: 80}), 1.0)
+        self.assertEqual(self._step(task, {_C6: 80}, {_C6: 80}), 0.0)
+        self.assertEqual(self._step(task, {_C6: 80}, {}), 0.0)
+        self.assertEqual(self._step(task, {_C6: 80}, {_C6: 80}), 0.0)
+
+    def test_new_note_on_same_key_after_gap(self) -> None:
+        task = self._make_task()
+        self.assertAlmostEqual(self._step(task, {_C6: 80}, {_C6: 80}), 1.0)
+        self.assertEqual(self._step(task, {}, {}), 0.0)
+        self.assertAlmostEqual(self._step(task, {_C6: 80}, {_C6: 80}), 1.0)
+
+    def test_late_first_strike_is_credited(self) -> None:
+        task = self._make_task()
+        self.assertEqual(self._step(task, {_C6: 80}, {}), 0.0)
+        self.assertAlmostEqual(self._step(task, {_C6: 80}, {_C6: 80}), 1.0)
+
+    def test_stray_strike_does_not_consume_credit(self) -> None:
+        task = self._make_task()
+        self.assertEqual(self._step(task, {_C6: 80}, {_G5: 80}), 0.0)
+        self.assertAlmostEqual(self._step(task, {_C6: 80}, {_C6: 80}), 1.0)
+
+    def test_missed_notes_cost_credit(self) -> None:
+        task = self._make_task()
+        self.assertAlmostEqual(self._step(task, {_C6: 80, _G5: 40}, {_C6: 80}), 0.5)
+        self.assertAlmostEqual(self._step(task, {_C6: 80, _G5: 40}, {_G5: 40}), 0.5)
+
+    def test_no_goal_no_reward(self) -> None:
+        task = self._make_task()
+        self.assertEqual(self._step(task, {}, {_C6: 80}), 0.0)
+
+    def test_reward_weight_is_1_5(self) -> None:
+        task = self._make_task()
+        self.assertAlmostEqual(self._step(task, {_C6: 80}, {_C6: 80}, raw=True), 1.5)
+
+    def test_credit_resets_each_episode(self) -> None:
+        env = _get_env(velocity_reward=True)
+        env.reset()
+        task = env.task
+        self._step(task, {_C6: 80}, {_C6: 80})
+        env.reset()
+        self.assertFalse(task._struck_this_note.any())
+        self.assertAlmostEqual(self._step(task, {_C6: 80}, {_C6: 80}), 1.0)
 
 
 if __name__ == "__main__":

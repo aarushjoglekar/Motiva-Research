@@ -484,14 +484,23 @@ class SceneCamera:
         # Not checking the validity of arguments on purpose. This method is designed
         # to be called very often, so in order to avoid the overhead, all arguments
         # are assumed to be valid.
-        mujoco.mjv_moveCamera(
-            self._model.ptr,
-            action,
-            viewport_offset[0],
-            viewport_offset[1],
-            self._scene.ptr,
-            self._camera.ptr,
-        )
+        try: # for spark compatibility with mujoco versions
+            mujoco.mjv_moveCamera(
+                self._model.ptr,
+                action,
+                viewport_offset[0],
+                viewport_offset[1],
+                self._camera.ptr,
+            )
+        except TypeError:
+            mujoco.mjv_moveCamera(
+                self._model.ptr,
+                action,
+                viewport_offset[0],
+                viewport_offset[1],
+                self._scene.ptr,
+                self._camera.ptr,
+            )
 
     def new_perturbation(self, body_id):
         """Creates a proxy that allows to manipulate the specified object."""

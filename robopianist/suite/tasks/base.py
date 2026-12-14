@@ -102,6 +102,7 @@ class PianoTask(PianoOnlyTask):
         reduced_action_space: bool = False,
         attachment_yaw: float = _ATTACHMENT_YAW,
         forearm_dofs: Sequence[str] = shadow_hand._DEFAULT_FOREARM_DOFS,
+        velocity_control: bool = False,
         physics_timestep: float = _PHYSICS_TIMESTEP,
         control_timestep: float = _CONTROL_TIMESTEP,
     ) -> None:
@@ -122,6 +123,7 @@ class PianoTask(PianoOnlyTask):
             reduced_action_space=reduced_action_space,
             attachment_yaw=attachment_yaw,
             forearm_dofs=forearm_dofs,
+            velocity_control=velocity_control,
         )
         self._left_hand = self._add_hand(
             hand_side=HandSide.LEFT,
@@ -132,6 +134,7 @@ class PianoTask(PianoOnlyTask):
             reduced_action_space=reduced_action_space,
             attachment_yaw=attachment_yaw,
             forearm_dofs=forearm_dofs,
+            velocity_control=velocity_control,
         )
 
     # Accessors.
@@ -156,6 +159,7 @@ class PianoTask(PianoOnlyTask):
         reduced_action_space: bool,
         attachment_yaw: float,
         forearm_dofs: Sequence[str],
+        velocity_control: bool = False,
     ) -> shadow_hand.ShadowHand:
         joint_range = [-self._piano.size[1], self._piano.size[1]]
 
@@ -169,6 +173,7 @@ class PianoTask(PianoOnlyTask):
             restrict_wrist_yaw_range=False,
             reduced_action_space=reduced_action_space,
             forearm_dofs=forearm_dofs,
+            velocity_control=velocity_control,
         )
         hand.root_body.pos = position
 

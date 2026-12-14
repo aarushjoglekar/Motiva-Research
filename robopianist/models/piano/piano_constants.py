@@ -17,6 +17,7 @@
 Inspired by: https://kawaius.com/wp-content/uploads/2019/04/Kawai-Upright-Piano-Regulation-Manual.pdf
 """
 
+import os
 from math import atan
 
 NUM_KEYS = 88
@@ -83,3 +84,17 @@ ACTUATOR_GAINPRM = 1
 WHITE_KEY_COLOR = [0.9, 0.9, 0.9, 1]
 BLACK_KEY_COLOR = [0.1, 0.1, 0.1, 1]
 BASE_COLOR = [0.15, 0.15, 0.15, 1]
+
+QVEL_TO_MIDI_LO = float(os.environ.get("QVEL_TO_MIDI_LO", 0.5))
+QVEL_TO_MIDI_HI = float(os.environ.get("QVEL_TO_MIDI_HI", 8.0))
+MIN_MIDI_VELOCITY = int(os.environ.get("MIN_MIDI_VELOCITY", 1))
+MAX_MIDI_VELOCITY = int(os.environ.get("MAX_MIDI_VELOCITY", 127))
+
+AUDIO_QVEL_TO_MIDI_LO = float(os.environ.get("AUDIO_QVEL_TO_MIDI_LO", QVEL_TO_MIDI_LO))
+AUDIO_QVEL_TO_MIDI_HI = float(os.environ.get("AUDIO_QVEL_TO_MIDI_HI", QVEL_TO_MIDI_HI))
+AUDIO_MIN_MIDI_VELOCITY = int(
+    os.environ.get("AUDIO_MIN_MIDI_VELOCITY", MIN_MIDI_VELOCITY)
+)
+AUDIO_MAX_MIDI_VELOCITY = int(
+    os.environ.get("AUDIO_MAX_MIDI_VELOCITY", MAX_MIDI_VELOCITY)
+)

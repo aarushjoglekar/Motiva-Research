@@ -1,0 +1,907 @@
+{
+  "environment_name": "RoboPianist-debug-TwinkleTwinkleRousseau-v0",
+  "checkpoint": "/Users/aarush/projects/ml/robopianist/runs/TwinkleTwinkleRousseau/position_control-velocity_reward/checkpoint.msgpack",
+  "checkpoint_step": 5000000,
+  "num_episodes": 1,
+  "seed": 42,
+  "metrics": {
+    "precision": 1.0,
+    "recall": 0.9841772151898734,
+    "f1": 0.9871308016877637,
+    "sustain_precision": 1.0,
+    "sustain_recall": 1.0,
+    "sustain_f1": 1.0,
+    "episode_return": 554.2782499797444,
+    "episode_length": 158.0
+  },
+  "metrics_std": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "sustain_precision": 0.0,
+    "sustain_recall": 0.0,
+    "sustain_f1": 0.0,
+    "episode_return": 0.0,
+    "episode_length": 0.0
+  },
+  "windowed": {
+    "precision": 0.9996856540084389,
+    "recall": 0.9836075949367088,
+    "f1": 0.986563893911995,
+    "sustain_precision": 1.0,
+    "sustain_recall": 0.999746835443038,
+    "sustain_f1": 0.999746835443038,
+    "velocity_mae": 6.397058823529412,
+    "window_steps": [
+      4510000,
+      5000000
+    ],
+    "num_evals": 50,
+    "window_fraction": 0.1
+  },
+  "dynamics": {
+    "velocity_mae": 7.0588235294117645,
+    "velocity_rmse": 9.99411591593656,
+    "velocity_rmse_over_mae": 1.4158330880910126,
+    "velocity_bias": 1.8823529411764706,
+    "loud_soft_gap": {
+      "method": "fixed (per-song)",
+      "soft_below": 40.0,
+      "loud_from": 45.0,
+      "gap": 17.305555555555554,
+      "score_gap": 17.25,
+      "n_soft": 12,
+      "n_loud": 9,
+      "achieved_soft_mean": 31.916666666666668,
+      "achieved_loud_mean": 49.22222222222222
+    },
+    "achieved_std": 13.01306902302158,
+    "target_std": 8.177158244464717,
+    "achieved_mean": 42.205882352941174,
+    "target_mean": 40.3235294117647,
+    "score_notes": 34.0,
+    "first": 34.0,
+    "notes_never_struck": 0.0,
+    "restrikes": 0.0,
+    "strays": 0.0,
+    "stray_max_midi": null,
+    "goal_frames": 295.0,
+    "fn_mid": 0.0,
+    "fn_never": 6.0,
+    "frame_recall": 0.9796610169491525,
+    "wrong_key_frames": 0.0,
+    "score_distinct_targets": 21.0,
+    "achieved_percentiles": {
+      "p5": 22.65,
+      "p25": 32.5,
+      "p50": 42.0,
+      "p75": 50.0,
+      "p95": 63.05,
+      "min": 16.0,
+      "max": 76.0
+    },
+    "frac_at_max_velocity": 0.0,
+    "frac_at_min_velocity": 0.0,
+    "strike_qvel_percentiles": {
+      "p5": 1.7836556853091337,
+      "p25": 2.367235407163624,
+      "p50": 2.948994141617753,
+      "p75": 3.409561572511434,
+      "p95": 4.193860773767186,
+      "min": 1.3931235099277746,
+      "max": 4.944148866258876
+    },
+    "error_by_target_band": [
+      {
+        "band": "16-31",
+        "n": 5,
+        "mae": 4.8,
+        "bias": -1.2
+      },
+      {
+        "band": "32-47",
+        "n": 24,
+        "mae": 7.708333333333333,
+        "bias": 3.125
+      },
+      {
+        "band": "48-63",
+        "n": 5,
+        "mae": 6.2,
+        "bias": -1.0
+      }
+    ],
+    "velocity_mapping": {
+      "qvel_to_midi_lo": 0.5,
+      "qvel_to_midi_hi": 8.0,
+      "min_midi_velocity": 1,
+      "max_midi_velocity": 127
+    }
+  },
+  "episodes": [
+    {
+      "precision": 1.0,
+      "recall": 0.9841772151898734,
+      "f1": 0.9871308016877637,
+      "sustain_precision": 1.0,
+      "sustain_recall": 1.0,
+      "sustain_f1": 1.0,
+      "episode_return": 554.2782499797444,
+      "episode_length": 158.0,
+      "dynamics": {
+        "velocity_mae": 7.0588235294117645,
+        "velocity_rmse": 9.99411591593656,
+        "velocity_rmse_over_mae": 1.4158330880910126,
+        "velocity_bias": 1.8823529411764706,
+        "loud_soft_gap": {
+          "method": "fixed (per-song)",
+          "soft_below": 40.0,
+          "loud_from": 45.0,
+          "gap": 17.305555555555554,
+          "score_gap": 17.25,
+          "n_soft": 12,
+          "n_loud": 9,
+          "achieved_soft_mean": 31.916666666666668,
+          "achieved_loud_mean": 49.22222222222222
+        },
+        "achieved_std": 13.01306902302158,
+        "target_std": 8.177158244464717,
+        "achieved_mean": 42.205882352941174,
+        "target_mean": 40.3235294117647,
+        "score_notes": 34,
+        "first": 34,
+        "notes_never_struck": 0,
+        "restrikes": 0,
+        "strays": 0,
+        "stray_max_midi": null,
+        "goal_frames": 295,
+        "fn_mid": 0,
+        "fn_never": 6,
+        "frame_recall": 0.9796610169491525,
+        "wrong_key_frames": 0,
+        "score_distinct_targets": 21,
+        "achieved_percentiles": {
+          "p5": 22.65,
+          "p25": 32.5,
+          "p50": 42.0,
+          "p75": 50.0,
+          "p95": 63.05,
+          "min": 16.0,
+          "max": 76.0
+        },
+        "frac_at_max_velocity": 0.0,
+        "frac_at_min_velocity": 0.0,
+        "strike_qvel_percentiles": {
+          "p5": 1.7836556853091337,
+          "p25": 2.367235407163624,
+          "p50": 2.948994141617753,
+          "p75": 3.409561572511434,
+          "p95": 4.193860773767186,
+          "min": 1.3931235099277746,
+          "max": 4.944148866258876
+        },
+        "error_by_target_band": [
+          {
+            "band": "16-31",
+            "n": 5,
+            "mae": 4.8,
+            "bias": -1.2
+          },
+          {
+            "band": "32-47",
+            "n": 24,
+            "mae": 7.708333333333333,
+            "bias": 3.125
+          },
+          {
+            "band": "48-63",
+            "n": 5,
+            "mae": 6.2,
+            "bias": -1.0
+          }
+        ],
+        "velocity_mapping": {
+          "qvel_to_midi_lo": 0.5,
+          "qvel_to_midi_hi": 8.0,
+          "min_midi_velocity": 1,
+          "max_midi_velocity": 127
+        }
+      },
+      "notes": [
+        {
+          "key": 27,
+          "start_step": 0,
+          "end_step": 13,
+          "start_time": 0.0,
+          "target": 32.0,
+          "achieved": 29.0,
+          "strike_qvel": 2.1667606904295114,
+          "strike_step": 1,
+          "restrikes": 0
+        },
+        {
+          "key": 51,
+          "start_step": 0,
+          "end_step": 6,
+          "start_time": 0.0,
+          "target": 41.0,
+          "achieved": 30.0,
+          "strike_qvel": 2.2112370932841787,
+          "strike_step": 1,
+          "restrikes": 0
+        },
+        {
+          "key": 39,
+          "start_step": 10,
+          "end_step": 14,
+          "start_time": 0.5,
+          "target": 38.0,
+          "achieved": 40.0,
+          "strike_qvel": 2.799217099744469,
+          "strike_step": 11,
+          "restrikes": 0
+        },
+        {
+          "key": 51,
+          "start_step": 10,
+          "end_step": 15,
+          "start_time": 0.5,
+          "target": 49.0,
+          "achieved": 31.0,
+          "strike_qvel": 2.2698177112454254,
+          "strike_step": 11,
+          "restrikes": 0
+        },
+        {
+          "key": 58,
+          "start_step": 20,
+          "end_step": 28,
+          "start_time": 1.0,
+          "target": 44.0,
+          "achieved": 38.0,
+          "strike_qvel": 2.7117267517909216,
+          "strike_step": 20,
+          "restrikes": 0
+        },
+        {
+          "key": 43,
+          "start_step": 21,
+          "end_step": 34,
+          "start_time": 1.05,
+          "target": 27.0,
+          "achieved": 23.0,
+          "strike_qvel": 1.8033976092080968,
+          "strike_step": 21,
+          "restrikes": 0
+        },
+        {
+          "key": 39,
+          "start_step": 31,
+          "end_step": 44,
+          "start_time": 1.55,
+          "target": 29.0,
+          "achieved": 22.0,
+          "strike_qvel": 1.7469921123539167,
+          "strike_step": 31,
+          "restrikes": 0
+        },
+        {
+          "key": 58,
+          "start_step": 31,
+          "end_step": 38,
+          "start_time": 1.55,
+          "target": 46.0,
+          "achieved": 45.0,
+          "strike_qvel": 3.1402377769132657,
+          "strike_step": 31,
+          "restrikes": 0
+        },
+        {
+          "key": 44,
+          "start_step": 41,
+          "end_step": 56,
+          "start_time": 2.0500000000000003,
+          "target": 42.0,
+          "achieved": 48.0,
+          "strike_qvel": 3.2785462671626555,
+          "strike_step": 41,
+          "restrikes": 0
+        },
+        {
+          "key": 60,
+          "start_step": 41,
+          "end_step": 50,
+          "start_time": 2.0500000000000003,
+          "target": 51.0,
+          "achieved": 57.0,
+          "strike_qvel": 3.8103323575080794,
+          "strike_step": 41,
+          "restrikes": 0
+        },
+        {
+          "key": 39,
+          "start_step": 52,
+          "end_step": 65,
+          "start_time": 2.6,
+          "target": 17.0,
+          "achieved": 25.0,
+          "strike_qvel": 1.9326519931627402,
+          "strike_step": 52,
+          "restrikes": 0
+        },
+        {
+          "key": 60,
+          "start_step": 52,
+          "end_step": 58,
+          "start_time": 2.6,
+          "target": 41.0,
+          "achieved": 40.0,
+          "strike_qvel": 2.825791576968676,
+          "strike_step": 52,
+          "restrikes": 0
+        },
+        {
+          "key": 43,
+          "start_step": 62,
+          "end_step": 75,
+          "start_time": 3.1,
+          "target": 26.0,
+          "achieved": 27.0,
+          "strike_qvel": 2.0635716673930804,
+          "strike_step": 62,
+          "restrikes": 0
+        },
+        {
+          "key": 58,
+          "start_step": 62,
+          "end_step": 70,
+          "start_time": 3.1,
+          "target": 38.0,
+          "achieved": 41.0,
+          "strike_qvel": 2.8912459332764433,
+          "strike_step": 62,
+          "restrikes": 0
+        },
+        {
+          "key": 39,
+          "start_step": 73,
+          "end_step": 78,
+          "start_time": 3.6500000000000004,
+          "target": 29.0,
+          "achieved": 25.0,
+          "strike_qvel": 1.9051643610609779,
+          "strike_step": 73,
+          "restrikes": 0
+        },
+        {
+          "key": 58,
+          "start_step": 73,
+          "end_step": 79,
+          "start_time": 3.6500000000000004,
+          "target": 43.0,
+          "achieved": 50.0,
+          "strike_qvel": 3.43293502197238,
+          "strike_step": 73,
+          "restrikes": 0
+        },
+        {
+          "key": 41,
+          "start_step": 83,
+          "end_step": 96,
+          "start_time": 4.15,
+          "target": 41.0,
+          "achieved": 76.0,
+          "strike_qvel": 4.944148866258876,
+          "strike_step": 84,
+          "restrikes": 0
+        },
+        {
+          "key": 56,
+          "start_step": 83,
+          "end_step": 91,
+          "start_time": 4.15,
+          "target": 48.0,
+          "achieved": 48.0,
+          "strike_qvel": 3.2976310165793183,
+          "strike_step": 83,
+          "restrikes": 0
+        },
+        {
+          "key": 38,
+          "start_step": 93,
+          "end_step": 106,
+          "start_time": 4.65,
+          "target": 42.0,
+          "achieved": 50.0,
+          "strike_qvel": 3.399853050991311,
+          "strike_step": 93,
+          "restrikes": 0
+        },
+        {
+          "key": 56,
+          "start_step": 93,
+          "end_step": 100,
+          "start_time": 4.65,
+          "target": 43.0,
+          "achieved": 43.0,
+          "strike_qvel": 2.990048580407893,
+          "strike_step": 93,
+          "restrikes": 0
+        },
+        {
+          "key": 39,
+          "start_step": 104,
+          "end_step": 117,
+          "start_time": 5.2,
+          "target": 34.0,
+          "achieved": 41.0,
+          "strike_qvel": 2.8891589750244075,
+          "strike_step": 104,
+          "restrikes": 0
+        },
+        {
+          "key": 55,
+          "start_step": 104,
+          "end_step": 111,
+          "start_time": 5.2,
+          "target": 48.0,
+          "achieved": 51.0,
+          "strike_qvel": 3.4904096506852405,
+          "strike_step": 104,
+          "restrikes": 0
+        },
+        {
+          "key": 36,
+          "start_step": 114,
+          "end_step": 127,
+          "start_time": 5.7,
+          "target": 46.0,
+          "achieved": 62.0,
+          "strike_qvel": 4.145115424690728,
+          "strike_step": 114,
+          "restrikes": 0
+        },
+        {
+          "key": 55,
+          "start_step": 114,
+          "end_step": 121,
+          "start_time": 5.7,
+          "target": 43.0,
+          "achieved": 43.0,
+          "strike_qvel": 3.017800331766184,
+          "strike_step": 114,
+          "restrikes": 0
+        },
+        {
+          "key": 32,
+          "start_step": 125,
+          "end_step": 137,
+          "start_time": 6.25,
+          "target": 41.0,
+          "achieved": 48.0,
+          "strike_qvel": 3.289854106425087,
+          "strike_step": 125,
+          "restrikes": 0
+        },
+        {
+          "key": 53,
+          "start_step": 125,
+          "end_step": 129,
+          "start_time": 6.25,
+          "target": 44.0,
+          "achieved": 50.0,
+          "strike_qvel": 3.412797746351475,
+          "strike_step": 125,
+          "restrikes": 0
+        },
+        {
+          "key": 55,
+          "start_step": 131,
+          "end_step": 133,
+          "start_time": 6.550000000000001,
+          "target": 45.0,
+          "achieved": 47.0,
+          "strike_qvel": 3.21725093300027,
+          "strike_step": 131,
+          "restrikes": 0
+        },
+        {
+          "key": 53,
+          "start_step": 133,
+          "end_step": 135,
+          "start_time": 6.65,
+          "target": 40.0,
+          "achieved": 38.0,
+          "strike_qvel": 2.697640310463703,
+          "strike_step": 133,
+          "restrikes": 0
+        },
+        {
+          "key": 55,
+          "start_step": 134,
+          "end_step": 136,
+          "start_time": 6.7,
+          "target": 47.0,
+          "achieved": 37.0,
+          "strike_qvel": 2.6594884949182203,
+          "strike_step": 134,
+          "restrikes": 0
+        },
+        {
+          "key": 34,
+          "start_step": 136,
+          "end_step": 152,
+          "start_time": 6.800000000000001,
+          "target": 38.0,
+          "achieved": 53.0,
+          "strike_qvel": 3.5810705910271343,
+          "strike_step": 137,
+          "restrikes": 0
+        },
+        {
+          "key": 53,
+          "start_step": 136,
+          "end_step": 146,
+          "start_time": 6.800000000000001,
+          "target": 61.0,
+          "achieved": 65.0,
+          "strike_qvel": 4.2843878506234665,
+          "strike_step": 136,
+          "restrikes": 0
+        },
+        {
+          "key": 55,
+          "start_step": 144,
+          "end_step": 150,
+          "start_time": 7.2,
+          "target": 44.0,
+          "achieved": 55.0,
+          "strike_qvel": 3.70685343767335,
+          "strike_step": 144,
+          "restrikes": 0
+        },
+        {
+          "key": 27,
+          "start_step": 149,
+          "end_step": 156,
+          "start_time": 7.45,
+          "target": 36.0,
+          "achieved": 41.0,
+          "strike_qvel": 2.907939702827613,
+          "strike_step": 149,
+          "restrikes": 0
+        },
+        {
+          "key": 51,
+          "start_step": 149,
+          "end_step": 158,
+          "start_time": 7.45,
+          "target": 37.0,
+          "achieved": 16.0,
+          "strike_qvel": 1.3931235099277746,
+          "strike_step": 149,
+          "restrikes": 0
+        }
+      ],
+      "events": [
+        {
+          "kind": "first",
+          "step": 1,
+          "time": 0.05,
+          "key": 27,
+          "target": 32.0,
+          "achieved": 29.0,
+          "qvel": 2.1667606904295114
+        },
+        {
+          "kind": "first",
+          "step": 1,
+          "time": 0.05,
+          "key": 51,
+          "target": 41.0,
+          "achieved": 30.0,
+          "qvel": 2.2112370932841787
+        },
+        {
+          "kind": "first",
+          "step": 11,
+          "time": 0.55,
+          "key": 39,
+          "target": 38.0,
+          "achieved": 40.0,
+          "qvel": 2.799217099744469
+        },
+        {
+          "kind": "first",
+          "step": 11,
+          "time": 0.55,
+          "key": 51,
+          "target": 49.0,
+          "achieved": 31.0,
+          "qvel": 2.2698177112454254
+        },
+        {
+          "kind": "first",
+          "step": 20,
+          "time": 1.0,
+          "key": 58,
+          "target": 44.0,
+          "achieved": 38.0,
+          "qvel": 2.7117267517909216
+        },
+        {
+          "kind": "first",
+          "step": 21,
+          "time": 1.05,
+          "key": 43,
+          "target": 27.0,
+          "achieved": 23.0,
+          "qvel": 1.8033976092080968
+        },
+        {
+          "kind": "first",
+          "step": 31,
+          "time": 1.55,
+          "key": 39,
+          "target": 29.0,
+          "achieved": 22.0,
+          "qvel": 1.7469921123539167
+        },
+        {
+          "kind": "first",
+          "step": 31,
+          "time": 1.55,
+          "key": 58,
+          "target": 46.0,
+          "achieved": 45.0,
+          "qvel": 3.1402377769132657
+        },
+        {
+          "kind": "first",
+          "step": 41,
+          "time": 2.0500000000000003,
+          "key": 44,
+          "target": 42.0,
+          "achieved": 48.0,
+          "qvel": 3.2785462671626555
+        },
+        {
+          "kind": "first",
+          "step": 41,
+          "time": 2.0500000000000003,
+          "key": 60,
+          "target": 51.0,
+          "achieved": 57.0,
+          "qvel": 3.8103323575080794
+        },
+        {
+          "kind": "first",
+          "step": 52,
+          "time": 2.6,
+          "key": 39,
+          "target": 17.0,
+          "achieved": 25.0,
+          "qvel": 1.9326519931627402
+        },
+        {
+          "kind": "first",
+          "step": 52,
+          "time": 2.6,
+          "key": 60,
+          "target": 41.0,
+          "achieved": 40.0,
+          "qvel": 2.825791576968676
+        },
+        {
+          "kind": "first",
+          "step": 62,
+          "time": 3.1,
+          "key": 43,
+          "target": 26.0,
+          "achieved": 27.0,
+          "qvel": 2.0635716673930804
+        },
+        {
+          "kind": "first",
+          "step": 62,
+          "time": 3.1,
+          "key": 58,
+          "target": 38.0,
+          "achieved": 41.0,
+          "qvel": 2.8912459332764433
+        },
+        {
+          "kind": "first",
+          "step": 73,
+          "time": 3.6500000000000004,
+          "key": 39,
+          "target": 29.0,
+          "achieved": 25.0,
+          "qvel": 1.9051643610609779
+        },
+        {
+          "kind": "first",
+          "step": 73,
+          "time": 3.6500000000000004,
+          "key": 58,
+          "target": 43.0,
+          "achieved": 50.0,
+          "qvel": 3.43293502197238
+        },
+        {
+          "kind": "first",
+          "step": 83,
+          "time": 4.15,
+          "key": 56,
+          "target": 48.0,
+          "achieved": 48.0,
+          "qvel": 3.2976310165793183
+        },
+        {
+          "kind": "first",
+          "step": 84,
+          "time": 4.2,
+          "key": 41,
+          "target": 41.0,
+          "achieved": 76.0,
+          "qvel": 4.944148866258876
+        },
+        {
+          "kind": "first",
+          "step": 93,
+          "time": 4.65,
+          "key": 38,
+          "target": 42.0,
+          "achieved": 50.0,
+          "qvel": 3.399853050991311
+        },
+        {
+          "kind": "first",
+          "step": 93,
+          "time": 4.65,
+          "key": 56,
+          "target": 43.0,
+          "achieved": 43.0,
+          "qvel": 2.990048580407893
+        },
+        {
+          "kind": "first",
+          "step": 104,
+          "time": 5.2,
+          "key": 39,
+          "target": 34.0,
+          "achieved": 41.0,
+          "qvel": 2.8891589750244075
+        },
+        {
+          "kind": "first",
+          "step": 104,
+          "time": 5.2,
+          "key": 55,
+          "target": 48.0,
+          "achieved": 51.0,
+          "qvel": 3.4904096506852405
+        },
+        {
+          "kind": "first",
+          "step": 114,
+          "time": 5.7,
+          "key": 36,
+          "target": 46.0,
+          "achieved": 62.0,
+          "qvel": 4.145115424690728
+        },
+        {
+          "kind": "first",
+          "step": 114,
+          "time": 5.7,
+          "key": 55,
+          "target": 43.0,
+          "achieved": 43.0,
+          "qvel": 3.017800331766184
+        },
+        {
+          "kind": "first",
+          "step": 125,
+          "time": 6.25,
+          "key": 32,
+          "target": 41.0,
+          "achieved": 48.0,
+          "qvel": 3.289854106425087
+        },
+        {
+          "kind": "first",
+          "step": 125,
+          "time": 6.25,
+          "key": 53,
+          "target": 44.0,
+          "achieved": 50.0,
+          "qvel": 3.412797746351475
+        },
+        {
+          "kind": "first",
+          "step": 131,
+          "time": 6.550000000000001,
+          "key": 55,
+          "target": 45.0,
+          "achieved": 47.0,
+          "qvel": 3.21725093300027
+        },
+        {
+          "kind": "first",
+          "step": 133,
+          "time": 6.65,
+          "key": 53,
+          "target": 40.0,
+          "achieved": 38.0,
+          "qvel": 2.697640310463703
+        },
+        {
+          "kind": "first",
+          "step": 134,
+          "time": 6.7,
+          "key": 55,
+          "target": 47.0,
+          "achieved": 37.0,
+          "qvel": 2.6594884949182203
+        },
+        {
+          "kind": "first",
+          "step": 136,
+          "time": 6.800000000000001,
+          "key": 53,
+          "target": 61.0,
+          "achieved": 65.0,
+          "qvel": 4.2843878506234665
+        },
+        {
+          "kind": "first",
+          "step": 137,
+          "time": 6.8500000000000005,
+          "key": 34,
+          "target": 38.0,
+          "achieved": 53.0,
+          "qvel": 3.5810705910271343
+        },
+        {
+          "kind": "first",
+          "step": 144,
+          "time": 7.2,
+          "key": 55,
+          "target": 44.0,
+          "achieved": 55.0,
+          "qvel": 3.70685343767335
+        },
+        {
+          "kind": "first",
+          "step": 149,
+          "time": 7.45,
+          "key": 27,
+          "target": 36.0,
+          "achieved": 41.0,
+          "qvel": 2.907939702827613
+        },
+        {
+          "kind": "first",
+          "step": 149,
+          "time": 7.45,
+          "key": 51,
+          "target": 37.0,
+          "achieved": 16.0,
+          "qvel": 1.3931235099277746
+        }
+      ]
+    }
+  ],
+  "plots": [
+    "/Users/aarush/projects/ml/robopianist/runs/TwinkleTwinkleRousseau/position_control-velocity_reward/velocity_scatter.png",
+    "/Users/aarush/projects/ml/robopianist/runs/TwinkleTwinkleRousseau/position_control-velocity_reward/velocity_timeline.png",
+    "/Users/aarush/projects/ml/robopianist/runs/TwinkleTwinkleRousseau/position_control-velocity_reward/velocity_distribution.png",
+    "/Users/aarush/projects/ml/robopianist/runs/TwinkleTwinkleRousseau/position_control-velocity_reward/key_accuracy.png"
+  ],
+  "videos": [
+    "/Users/aarush/projects/ml/robopianist/runs/TwinkleTwinkleRousseau/position_control-velocity_reward/videos/test/00001.mp4"
+  ],
+  "sound": "strike velocity",
+  "evaluated_at": "2026-12-09T18:26:05"
+}

@@ -173,5 +173,130 @@ class ShadowHandObservableTest(parameterized.TestCase):
             self.assertIsInstance(observation, (float, np.ndarray))
 
 
+class ShadowHandVelocityControlTest(parameterized.TestCase):
+    """Velocity-control mode (actions are joint velocities)."""
+
+    def _hand_and_physics(self, **kwargs):
+        hand = shadow_hand.ShadowHand(velocity_control=True, **kwargs)
+        physics = mjcf.Physics.from_mjcf_model(hand.mjcf_model)
+        hand.initialize_episode(physics, np.random.RandomState(0))
+        return hand, physics
+
+    def test_position_mode_is_the_default(self) -> None:
+        hand = shadow_hand.ShadowHand()
+        self.assertFalse(hand.velocity_control)
+        self.assertEqual({a.tag for a in hand.actuators}, {"position"})
+
+    @parameterized.parameters(True, False)
+    def test_actuators_are_unlimited_motors(self, reduced_action_space: bool) -> None:
+        hand, physics = self._hand_and_physics(reduced_action_space=reduced_action_space)
+        position_hand = shadow_hand.ShadowHand(reduced_action_space=reduced_action_space)
+        self.assertEqual(
+            [a.name for a in hand.actuators], [a.name for a in position_hand.actuators]
+        )
+        self.assertEqual({a.tag for a in hand.actuators}, {"motor"})
+        bound = physics.bind(hand.actuators)
+        np.testing.assert_array_equal(bound.ctrllimited, 0)
+        np.testing.assert_array_equal(bound.gainprm[:, 0], 1.0)
+        np.testing.assert_array_equal(bound.biasprm[:, :3], 0.0)
+        np.testing.assert_array_equal(bound.forcelimited, 1)
+
+    @parameterized.parameters(HandSide.RIGHT, HandSide.LEFT)
+    def test_action_spec_is_max_speeds(self, side: HandSide) -> None:
+        hand, physics = self._hand_and_physics(side=side, reduced_action_space=True)
+        spec = hand.action_spec(physics)
+        max_speed = hand.velocity_max_speeds
+        np.testing.assert_array_equal(spec.minimum, -max_speed)
+        np.testing.assert_array_equal(spec.maximum, max_speed)
+        position_hand = shadow_hand.ShadowHand(side=side, reduced_action_space=True)
+        position_physics = mjcf.Physics.from_mjcf_model(position_hand.mjcf_model)
+        self.assertEqual(spec.name, position_hand.action_spec(position_physics).name)
+        names = [a.name for a in hand.actuators]
+        self.assertEqual(max_speed[names.index(hand._prefix + "A_FFJ0")], 6.0)
+        self.assertEqual(max_speed[names.index("forearm_tx")], 0.3)
+        self.assertEqual(max_speed[names.index("forearm_ty")], 0.2)
+
+    def test_velocity_kp_is_on_knuckles_wrist_and_forearm_only(self) -> None:
+        hand, _ = self._hand_and_physics(reduced_action_space=True)
+        names = [a.name.replace(hand._prefix, "") for a in hand.actuators]
+        expected = {"A_FFJ3": 0.04, "A_MFJ3": 0.04, "A_RFJ3": 0.04, "A_LFJ3": 0.04,
+                    "A_WRJ1": 0.6, "forearm_tx": 70.0, "forearm_ty": 70.0}
+        kp = hand._velocity_controller.kp
+        for i, name in enumerate(names):
+            self.assertEqual(kp[i], expected.get(name, 0.0), name)
+
+    def test_feedforward_gains_come_from_the_model(self) -> None:
+        hand, physics = self._hand_and_physics(reduced_action_space=True)
+        c = hand._velocity_controller
+        names = [a.name for a in hand.actuators]
+        for name in names:
+            i = names.index(name)
+            act = hand.actuators[i]
+            if act.joint is not None:
+                joint = physics.bind(act.joint)
+                self.assertAlmostEqual(c.kv[i], float(np.ravel(joint.damping)[0]))
+                self.assertAlmostEqual(c.ks[i], float(np.ravel(joint.frictionloss)[0]))
+        self.assertAlmostEqual(c.kv[names.index("rh_A_FFJ0")], 0.025)
+        self.assertAlmostEqual(c.ks[names.index("rh_A_FFJ0")], 0.01)
+        self.assertEqual(c.kp[names.index("forearm_tx")], 70.0)
+        self.assertEqual(c.kp[names.index("rh_A_FFJ3")], 0.04)
+        self.assertEqual(c.kp[names.index("rh_A_FFJ0")], 0.0)
+
+    def test_force_law(self) -> None:
+        hand, physics = self._hand_and_physics(reduced_action_space=True)
+        c = hand._velocity_controller
+        rng = np.random.RandomState(1)
+        target = rng.uniform(-1, 1, len(hand.actuators)) * hand.velocity_max_speeds
+        velocity = rng.uniform(-0.5, 0.5, physics.model.nv)
+        physics.data.qvel[:] = velocity
+        hand.apply_action(physics, target, rng)
+        hand.before_substep(physics, rng)
+        actual = c.transmission @ velocity[c.dof_ids]
+        expected = np.clip(
+            c.kp * (target - actual) + c.kv * target + c.ks * np.sign(target),
+            c.force_min,
+            c.force_max,
+        )
+        np.testing.assert_allclose(physics.data.ctrl[c.ctrl_ids], expected)
+
+    def test_tendon_velocity_is_sum_of_its_joints(self) -> None:
+        hand, physics = self._hand_and_physics(reduced_action_space=True)
+        c = hand._velocity_controller
+        names = [a.name for a in hand.actuators]
+        i = names.index("rh_A_FFJ0")
+        j1 = physics.bind(mjcf_utils_find(hand, "rh_FFJ1")).dofadr
+        j2 = physics.bind(mjcf_utils_find(hand, "rh_FFJ2")).dofadr
+        physics.data.qvel[:] = 0.0
+        physics.data.qvel[int(np.ravel(j1)[0])] = 0.3
+        physics.data.qvel[int(np.ravel(j2)[0])] = 0.2
+        velocity = c.transmission @ physics.data.qvel[c.dof_ids]
+        self.assertAlmostEqual(velocity[i], 0.5)
+
+    def test_zero_action_holds_still_after_reset(self) -> None:
+        hand, physics = self._hand_and_physics()
+        hand.before_substep(physics, np.random.RandomState(0))
+        np.testing.assert_array_equal(physics.data.ctrl, 0.0)
+
+    def test_unsupported_forearm_dof_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            shadow_hand.ShadowHand(
+                velocity_control=True, forearm_dofs=("forearm_tx", "forearm_pitch")
+            )
+
+    def test_task_steps_in_velocity_mode(self) -> None:
+        task = base_task.PianoTask(arena=stage.Stage(), velocity_control=True)
+        env = composer.Environment(task=task, time_limit=0.5)
+        spec = env.action_spec()
+        rng = np.random.RandomState(0)
+        timestep = env.reset()
+        while not timestep.last():
+            timestep = env.step(rng.uniform(spec.minimum, spec.maximum))
+        self.assertTrue(np.isfinite(env.physics.data.qpos).all())
+
+
+def mjcf_utils_find(hand, name):
+    return hand.mjcf_model.find("joint", name)
+
+
 if __name__ == "__main__":
     absltest.main()

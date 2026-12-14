@@ -28,6 +28,7 @@ from mujoco_utils import collision_utils, spec_utils
 
 import robopianist.models.hands.shadow_hand_constants as hand_consts
 from robopianist.models.arenas import stage
+from robopianist.music import constants as music_consts
 from robopianist.music import midi_file
 from robopianist.suite import composite_reward
 from robopianist.suite.tasks import base
@@ -44,6 +45,9 @@ _FINGERTIP_ALPHA = 1.0
 
 # Bounds for the uniform distribution from which initial hand offset is sampled.
 _POSITION_OFFSET = 0.05
+
+_VELOCITY_CLOSE_ENOUGH = 0.05
+_VELOCITY_REWARD_COEF = 1.5
 
 
 class PianoWithShadowHands(base.PianoTask):
@@ -62,6 +66,8 @@ class PianoWithShadowHands(base.PianoTask):
         augmentations: Optional[Sequence[base_variation.Variation]] = None,
         energy_penalty_coef: float = _ENERGY_PENALTY_COEF,
         randomize_hand_positions: bool = False,
+        velocity_reward: bool = False,
+        enable_velocity_goal: bool = False,
         **kwargs,
     ) -> None:
         """Task constructor.
@@ -94,6 +100,13 @@ class PianoWithShadowHands(base.PianoTask):
             energy_penalty_coef: Coefficient for the energy penalty.
             randomize_hand_positions: If True, randomizes the initial position of the
                 hands at the beginning of each episode.
+            velocity_reward: If True, adds the velocity (dynamics) reward, weighted
+                1.5: each score note's first strike is scored on how close its velocity
+                is to the score's. Also turns on the `goal_velocity` observation. If
+                False, the reward is identical to the original task.
+            enable_velocity_goal: If True, adds the `goal_velocity` observation (each
+                goal key's target velocity / 127, current + lookahead frames) even when
+                the velocity reward is off (the observe-only control).
         """
         super().__init__(arena=stage.Stage(), **kwargs)
 
@@ -117,6 +130,8 @@ class PianoWithShadowHands(base.PianoTask):
         self._augmentations = augmentations
         self._energy_penalty_coef = energy_penalty_coef
         self._randomize_hand_positions = randomize_hand_positions
+        self._velocity_reward = velocity_reward
+        self._enable_velocity_goal = enable_velocity_goal or velocity_reward
 
         if not disable_fingering_reward and not disable_colorization:
             self._colorize_fingertips()
@@ -143,10 +158,17 @@ class PianoWithShadowHands(base.PianoTask):
         if not self._disable_forearm_reward:
             self._reward_fn.add("forearm_reward", self._compute_forearm_reward)
 
+        if self._velocity_reward:
+            self._reward_fn.add("velocity_reward", self._compute_velocity_reward)
+
     def _reset_quantities_at_episode_init(self) -> None:
         self._t_idx: int = 0
         self._should_terminate: bool = False
         self._discount: float = 1.0
+        n_keys = self.piano.n_keys
+        self._struck_this_note = np.zeros(n_keys, dtype=bool)
+        self._velocity_credit = np.zeros(n_keys, dtype=bool)
+        self._goal_velocity_current = np.zeros(n_keys, dtype=np.float64)
 
     def _maybe_change_midi(self, random_state: np.random.RandomState) -> None:
         if self._augmentations is not None:
@@ -180,6 +202,7 @@ class PianoWithShadowHands(base.PianoTask):
         random_state: np.random.RandomState,
     ) -> None:
         """Applies the control to the hands and the sustain pedal to the piano."""
+        self.piano.midi_module.reset_onset_velocities()
         action_right, action_left = np.split(action[:-1], 2)
         self.right_hand.apply_action(physics, action_right, random_state)
         self.left_hand.apply_action(physics, action_left, random_state)
@@ -193,6 +216,8 @@ class PianoWithShadowHands(base.PianoTask):
         self._should_terminate = (self._t_idx - 1) == len(self._notes) - 1
 
         self._goal_current = self._goal_state[0]
+        self._goal_velocity_current = self._goal_velocity_state[0]
+        self._update_velocity_credit()
 
         if not self._disable_fingering_reward:
             self._rh_keys_current = self._rh_keys
@@ -246,6 +271,14 @@ class PianoWithShadowHands(base.PianoTask):
     def reward_fn(self) -> composite_reward.CompositeReward:
         return self._reward_fn
 
+    @property
+    def velocity_reward(self) -> bool:
+        return self._velocity_reward
+
+    @property
+    def velocity_goal_enabled(self) -> bool:
+        return self._enable_velocity_goal
+
     # Helper methods.
 
     def _compute_forearm_reward(self, physics: mjcf.Physics) -> float:
@@ -275,6 +308,33 @@ class PianoWithShadowHands(base.PianoTask):
             power = hand.observables.actuators_power(physics).copy()
             rew -= self._energy_penalty_coef * np.sum(power)
         return rew
+
+    def _update_velocity_credit(self) -> None:
+        should = self._goal_current[:-1] > 0
+        onset = self.piano.midi_module.onset_velocity > 0.0
+        self._struck_this_note[~should] = False
+        struck_now = should & onset
+        self._velocity_credit = struck_now & ~self._struck_this_note
+        self._struck_this_note |= struck_now
+
+    def _compute_velocity_reward(self, physics: mjcf.Physics) -> float:
+        del physics  # Unused.
+        should_press = np.flatnonzero(self._goal_current[:-1])
+        if should_press.size == 0:
+            return 0.0
+        onset_vel = self.piano.midi_module.onset_velocity
+        struck = should_press[self._velocity_credit[should_press]]
+        if struck.size == 0:
+            return 0.0
+        achieved_norm = onset_vel[struck] / music_consts.MAX_VELOCITY
+        target_norm = self._goal_velocity_current[struck]
+        rews = tolerance(
+            np.abs(achieved_norm - target_norm),
+            bounds=(0, _VELOCITY_CLOSE_ENOUGH),
+            margin=(_VELOCITY_CLOSE_ENOUGH * 10),
+            sigmoid="gaussian",
+        )
+        return _VELOCITY_REWARD_COEF * float(np.sum(rews) / should_press.size)
 
     def _compute_key_press_reward(self, physics: mjcf.Physics) -> float:
         """Reward for pressing the right keys at the right time."""
@@ -381,12 +441,20 @@ class PianoWithShadowHands(base.PianoTask):
             (self._n_steps_lookahead + 1, self.piano.n_keys + 1),
             dtype=np.float64,
         )
+        self._goal_velocity_state = np.zeros(
+            (self._n_steps_lookahead + 1, self.piano.n_keys),
+            dtype=np.float64,
+        )
         t_start = self._t_idx
         t_end = min(t_start + self._n_steps_lookahead + 1, len(self._notes))
         for i, t in enumerate(range(t_start, t_end)):
             keys = [note.key for note in self._notes[t]]
             self._goal_state[i, keys] = 1.0
             self._goal_state[i, -1] = self._sustains[t]
+            for note in self._notes[t]:
+                self._goal_velocity_state[i, note.key] = (
+                    note.velocity / music_consts.MAX_VELOCITY
+                )
 
     def _update_fingering_state(self) -> None:
         if self._t_idx == len(self._notes):
@@ -447,6 +515,15 @@ class PianoWithShadowHands(base.PianoTask):
         fingering_observable = observable.Generic(_get_fingering_state)
         fingering_observable.enabled = not self._disable_fingering_reward
         self._task_observables["fingering"] = fingering_observable
+
+        def _get_goal_velocity_state(physics) -> np.ndarray:
+            del physics  # Unused.
+            self._update_goal_state()
+            return self._goal_velocity_state.ravel()
+
+        goal_velocity_observable = observable.Generic(_get_goal_velocity_state)
+        goal_velocity_observable.enabled = self._enable_velocity_goal
+        self._task_observables["goal_velocity"] = goal_velocity_observable
 
     def _colorize_fingertips(self) -> None:
         """Colorize the fingertips of the hands."""

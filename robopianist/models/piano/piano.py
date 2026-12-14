@@ -157,8 +157,9 @@ class Piano(composer.Entity):
         del random_state  # Unused.
         self._update_key_state(physics)
         self._update_key_color(physics)
+        key_qvel = physics.bind(self.joints).qvel.copy()
         self._midi_module.after_substep(
-            physics, self._activation, self._sustain_activation
+            physics, self._activation, self._sustain_activation, key_qvel
         )
 
     # Methods.

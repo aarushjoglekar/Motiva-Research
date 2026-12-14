@@ -23,6 +23,32 @@ from robopianist.models.piano import piano_constants
 from robopianist.music import midi_file, midi_message
 
 
+def _linear_map(qvel: float, lo: float, hi: float, vmin: int, vmax: int) -> int:
+    frac = (qvel - lo) / (hi - lo)
+    velocity = vmin + frac * (vmax - vmin)
+    return int(np.clip(round(velocity), vmin, vmax))
+
+
+def qvel_to_midi_velocity(qvel: float) -> int:
+    return _linear_map(
+        qvel,
+        piano_constants.QVEL_TO_MIDI_LO,
+        piano_constants.QVEL_TO_MIDI_HI,
+        piano_constants.MIN_MIDI_VELOCITY,
+        piano_constants.MAX_MIDI_VELOCITY,
+    )
+
+
+def qvel_to_audio_velocity(qvel: float) -> int:
+    return _linear_map(
+        qvel,
+        piano_constants.AUDIO_QVEL_TO_MIDI_LO,
+        piano_constants.AUDIO_QVEL_TO_MIDI_HI,
+        piano_constants.AUDIO_MIN_MIDI_VELOCITY,
+        piano_constants.AUDIO_MAX_MIDI_VELOCITY,
+    )
+
+
 class MidiModule:
     """The piano sound module.
 
@@ -36,6 +62,8 @@ class MidiModule:
         self._note_off_callback: Optional[Callable[[int], None]] = None
         self._sustain_on_callback: Optional[Callable[[], None]] = None
         self._sustain_off_callback: Optional[Callable[[], None]] = None
+        self._onset_velocity = np.zeros(piano_constants.NUM_KEYS, dtype=np.float64)
+        self._onset_qvel = np.zeros(piano_constants.NUM_KEYS, dtype=np.float64)
 
     def initialize_episode(self, physics: mjcf.Physics) -> None:
         del physics  # Unused.
@@ -43,12 +71,27 @@ class MidiModule:
         self._prev_activation = np.zeros(piano_constants.NUM_KEYS, dtype=bool)
         self._prev_sustain_activation = np.zeros(1, dtype=bool)
         self._midi_messages: List[List[midi_message.MidiMessage]] = []
+        self._onset_velocity = np.zeros(piano_constants.NUM_KEYS, dtype=np.float64)
+        self._onset_qvel = np.zeros(piano_constants.NUM_KEYS, dtype=np.float64)
+
+    def reset_onset_velocities(self) -> None:
+        self._onset_velocity[:] = 0.0
+        self._onset_qvel[:] = 0.0
+
+    @property
+    def onset_velocity(self) -> np.ndarray:
+        return self._onset_velocity
+
+    @property
+    def onset_qvel(self) -> np.ndarray:
+        return self._onset_qvel
 
     def after_substep(
         self,
         physics: mjcf.Physics,
         activation: np.ndarray,
         sustain_activation: np.ndarray,
+        key_qvel: Optional[np.ndarray] = None,
     ) -> None:
         # Sanity check dtype since we use bitwise operators.
         assert activation.dtype == bool
@@ -62,11 +105,17 @@ class MidiModule:
 
         # Note on events.
         for key_id in np.flatnonzero(state_change & ~self._prev_activation):
+            if key_qvel is not None:
+                qvel = float(key_qvel[key_id])
+                velocity = qvel_to_midi_velocity(qvel)
+                audio_velocity = qvel_to_audio_velocity(qvel)
+                self._onset_qvel[key_id] = qvel
+            else:
+                velocity = audio_velocity = 127
+            self._onset_velocity[key_id] = velocity
             message = midi_message.NoteOn(
                 note=midi_file.key_number_to_midi_number(key_id),
-                # TODO(kevin): In the future, we will replace this with the actual
-                # key velocity. For now, we hardcode it to the maximum velocity.
-                velocity=127,
+                velocity=audio_velocity,
                 time=physics.data.time,
             )
             timestep_events.append(message)
